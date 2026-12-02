@@ -56,6 +56,20 @@ func (o *LagOpts) Run(ctx context.Context) error {
 		return fmt.Errorf("unsupported output format %q for this command; supported values: json", output)
 	}
 
+	// The lag metrics only exist for a standby: on the active side there is no
+	// peer replication to measure. The DR state file this profile points at
+	// says which it is — after a failover the promoted side's file reads
+	// Active, and the plaintext output should say the standby is gone rather
+	// than print a misleading all-NA shell. A fetch error here is not fatal:
+	// the status fetch below remains authoritative for real problems. JSON
+	// keeps the full-document contract, where the empty document is already
+	// machine-readable absence.
+	if state, _, err := o.store.FetchDRState(ctx); err == nil && state != nil &&
+		state.State == standby.StateActive && output != jsonOutputFormat {
+		_, err := fmt.Fprintln(o.OutWriter, "lag not available: there is no standby anymore (this cluster is Active)")
+		return err
+	}
+
 	status, err := o.store.FetchClusterStatus(ctx)
 	if err != nil {
 		return err
@@ -227,7 +241,7 @@ to the DR state file of your standby cluster.`,
 		Args: require.NoArgs,
 		PreRunE: func(cmd *cobra.Command, _ []string) error {
 			return o.PreRunE(
-				o.initStore(cmd.Context()),
+				o.initStore(cmd),
 				o.InitOutput(cmd.OutOrStdout(), ""),
 			)
 		},

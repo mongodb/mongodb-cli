@@ -43,6 +43,14 @@ func lagTestOpts(store standby.StateStore, out *bytes.Buffer) *LagOpts {
 	}
 }
 
+// expectStandbyState teaches the mock what the profile's DR state file reads.
+// The lag flow reads it to know whether the side it points at is still the
+// standby; every test that reaches the cluster-status fetch needs it.
+func expectStandbyState(mockStore *mocks.MockStateStore, state string) {
+	mockStore.EXPECT().FetchDRState(gomock.Any()).
+		Return(&standby.RemoteDRState{State: state}, "", nil).AnyTimes()
+}
+
 func clusterStatusWithLag(seconds *float64) *standby.ClusterStatus {
 	status := &standby.ClusterStatus{}
 	status.ClusterStatus.EstimatedDataLossSeconds = seconds
@@ -76,6 +84,7 @@ func TestLag_Run(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40)), nil).Times(1)
 
 	var out bytes.Buffer
@@ -87,6 +96,7 @@ func TestLag_RunFractional(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40.5)), nil).Times(1)
 
 	var out bytes.Buffer
@@ -100,6 +110,7 @@ func TestLag_RunUninitialized(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(nil), nil).Times(1)
 
 	var out bytes.Buffer
@@ -141,6 +152,7 @@ func TestLag_RunStandbyLagNotAvailable(t *testing.T) {
 			status := clusterStatusWithLag(float64Ptr(40))
 			status.ClusterStatus.EarliestSafeTimestamp = tt.ests
 			status.ClusterStatus.MinCommittedOpTimestamp = tt.mcts
+			expectStandbyState(mockStore, standby.StateStandby)
 			mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(status, nil).Times(1)
 
 			var out bytes.Buffer
@@ -154,6 +166,7 @@ func TestLag_RunFetchError(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(nil, errors.New("boom")).Times(1)
 
 	err := lagTestOpts(mockStore, &bytes.Buffer{}).Run(context.Background())
@@ -173,6 +186,7 @@ func TestLag_RunShardsPreservesDecodedOrder(t *testing.T) {
 		standby.ShardStatus{ShardID: "shard1", LagSeconds: float64Ptr(12.5)},
 		standby.ShardStatus{ShardID: "rs0", LagSeconds: float64Ptr(40)},
 	)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(status, nil).Times(1)
 
 	var out bytes.Buffer
@@ -194,6 +208,7 @@ func TestLag_RunShardsScenarioB(t *testing.T) {
 		standby.ShardStatus{ShardID: "shard1"},                            // lagSeconds omitted -> NA
 	)
 	status.ClusterStatus.MinCommittedOpTimestamp = standby.Timestamp{T: 0, I: 0} // MCTS unset -> scenario B
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(status, nil).Times(1)
 
 	var out bytes.Buffer
@@ -209,6 +224,7 @@ func TestLag_RunShardsScenarioC(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(nil), nil).Times(1)
 
 	var out bytes.Buffer
@@ -237,6 +253,7 @@ func TestLag_RunShardsEmpty(t *testing.T) {
 	mockStore := mocks.NewMockStateStore(ctrl)
 
 	status := clusterStatusWithLag(float64Ptr(40))
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(status, nil).Times(1)
 
 	var out bytes.Buffer
@@ -255,6 +272,7 @@ func TestLag_RunShardsFlagUnset(t *testing.T) {
 		standby.ShardStatus{ShardID: "rs0", LagSeconds: float64Ptr(1)},
 		standby.ShardStatus{ShardID: "shard1", LagSeconds: float64Ptr(2)},
 	)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(status, nil).Times(1)
 
 	var out bytes.Buffer
@@ -266,6 +284,7 @@ func TestLag_RunJSON(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(standby.LoadTestClusterStatus(t), nil).Times(1)
 
 	var out bytes.Buffer
@@ -316,6 +335,7 @@ func TestLag_RunJSONShardsFlagNoEffect(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(standby.LoadTestClusterStatus(t), nil).Times(2)
 
 	var withShards, withoutShards bytes.Buffer
@@ -336,6 +356,7 @@ func TestLag_RunJSONUninitialized(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(nil), nil).Times(1)
 
 	var out bytes.Buffer
@@ -366,6 +387,7 @@ func TestLag_RunUnsupportedOutputFormat(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 	// Validation happens before any store access.
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Times(0)
 
 	for _, format := range []string{"json-path", "go-template", "go-template-file"} {
@@ -392,6 +414,7 @@ func TestLag_RunGlobalOutputConfigJSON(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(standby.LoadTestClusterStatus(t), nil).Times(1)
 
 	var out bytes.Buffer
@@ -411,6 +434,7 @@ func TestLag_RunGlobalOutputConfigJSONWithShards(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(standby.LoadTestClusterStatus(t), nil).Times(1)
 
 	var out bytes.Buffer
@@ -453,6 +477,7 @@ func TestLag_RunNoGlobalOutputConfigPlaintext(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40)), nil).Times(1)
 
 	var out bytes.Buffer
@@ -467,6 +492,7 @@ func TestLag_RunFlagOutputWinsOverGlobalConfig(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
+	expectStandbyState(mockStore, standby.StateStandby)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40)), nil).Times(1)
 
 	var out bytes.Buffer
@@ -478,4 +504,34 @@ func TestLag_RunFlagOutputWinsOverGlobalConfig(t *testing.T) {
 	require.NoError(t, json.Unmarshal(out.Bytes(), &got), "output was: %s", out.String())
 	_, ok := got["clusterStatus"]
 	assert.True(t, ok, "expected a JSON cluster status document, got: %s", out.String())
+}
+
+// After a failover the promoted side's DR state file reads Active: there is
+// no standby lag to measure, so the plaintext output says so instead of a
+// misleading all-NA shell — and the cluster-status object is not even fetched.
+func TestLag_RunNoStandbyAfterFailover(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mockStore := mocks.NewMockStateStore(ctrl)
+
+	expectStandbyState(mockStore, standby.StateActive)
+
+	var out bytes.Buffer
+	require.NoError(t, lagTestOpts(mockStore, &out).Run(context.Background()))
+	assert.Equal(t, "lag not available: there is no standby anymore (this cluster is Active)\n", out.String())
+}
+
+// JSON keeps the full-document contract even when there is no standby: the
+// empty document is machine-readable absence.
+func TestLag_RunJSONNoStandby(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mockStore := mocks.NewMockStateStore(ctrl)
+
+	expectStandbyState(mockStore, standby.StateActive)
+	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40)), nil).Times(1)
+
+	var out bytes.Buffer
+	o := lagTestOpts(mockStore, &out)
+	o.Output = jsonOutputFormat
+	require.NoError(t, o.Run(context.Background()))
+	assert.Contains(t, out.String(), `"estimatedDataLossSeconds"`)
 }
