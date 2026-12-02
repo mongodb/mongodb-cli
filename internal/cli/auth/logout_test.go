@@ -88,6 +88,15 @@ func Test_logoutOpts_Run_Keep(t *testing.T) {
 		RevokeToken(ctx, gomock.Any(), gomock.Any()).
 		Return(nil, nil).
 		Times(1)
+	// The keep path must clear the auth fields and save through the INJECTED
+	// config. It previously used the package-global config.Save(), whose
+	// viper.WriteConfigAs rewrote the developer's real config.toml with the
+	// test's (empty) in-memory viper state.
+	mockConfig.EXPECT().SetAccessToken("").Times(1)
+	mockConfig.EXPECT().SetRefreshToken("").Times(1)
+	mockConfig.EXPECT().SetProjectID("").Times(1)
+	mockConfig.EXPECT().SetOrgID("").Times(1)
+	mockConfig.EXPECT().Save().Return(nil).Times(1)
 
 	require.NoError(t, opts.Run(ctx))
 }

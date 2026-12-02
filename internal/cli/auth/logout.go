@@ -38,8 +38,18 @@ type logoutOpts struct {
 
 //go:generate mockgen -destination=../../mocks/mock_logout.go -package=mocks github.com/mongodb/mongodb-cli/mongocli/v2/internal/cli/auth Revoker,ConfigDeleter
 
+// ConfigDeleter abstracts the global config for logout. It exists so the
+// keep-config path can clear the auth fields and save through the injected
+// implementation: using the package-global config here would have a unit
+// test write viper's (mostly empty) in-memory state over the developer's
+// real config.toml.
 type ConfigDeleter interface {
 	Delete() error
+	SetAccessToken(string)
+	SetRefreshToken(string)
+	SetProjectID(string)
+	SetOrgID(string)
+	Save() error
 }
 
 type Revoker interface {
@@ -61,11 +71,11 @@ func (opts *logoutOpts) Run(ctx context.Context) error {
 	if !opts.keepConfig {
 		return opts.Delete(opts.config.Delete)
 	}
-	config.SetAccessToken("")
-	config.SetRefreshToken("")
-	config.SetProjectID("")
-	config.SetOrgID("")
-	return config.Save()
+	opts.config.SetAccessToken("")
+	opts.config.SetRefreshToken("")
+	opts.config.SetProjectID("")
+	opts.config.SetOrgID("")
+	return opts.config.Save()
 }
 
 func LogoutBuilder() *cobra.Command {
