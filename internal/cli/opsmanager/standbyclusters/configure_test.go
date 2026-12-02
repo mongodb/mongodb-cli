@@ -79,6 +79,21 @@ func TestCredentials_RegionAndPathStyle(t *testing.T) {
 func TestStateFileKey(t *testing.T) {
 	assert.Equal(t, "cluster/dr_status_cluster.json", (&opts{key: "cluster/dr_status_cluster.json"}).stateFileKey())
 	assert.Empty(t, (&opts{}).stateFileKey())
+
+	// Provider-scoped key properties: AWS reads only the s3 key (pre-Azure
+	// behavior, byte for byte); Azure reads its own key with a fallback to
+	// the s3 key for pre-Azure profiles re-pointed at Azure.
+	t.Run("azure reads azure key first, then the legacy s3 key", func(t *testing.T) {
+		t.Cleanup(clearStandbySettings)
+		config.SetStandbyS3Key("legacy/dr_status_rs0.json")
+
+		assert.Equal(t, "legacy/dr_status_rs0.json", (&opts{provider: providerAzure}).stateFileKey())
+
+		config.SetStandbyAzureKey("azure/dr_status_rs0.json")
+		assert.Equal(t, "azure/dr_status_rs0.json", (&opts{provider: providerAzure}).stateFileKey())
+		// The fallback never applies on AWS: its read path is unchanged.
+		assert.Equal(t, "legacy/dr_status_rs0.json", (&opts{provider: providerAWS}).stateFileKey())
+	})
 }
 
 func TestAskModeCredentials_ClearsCrossModeFields(t *testing.T) {
@@ -246,6 +261,8 @@ func TestSave_ClearsOtherProviderSettings(t *testing.T) {
 		o.save(providerAzure)
 
 		assert.Equal(t, providerAzure, config.StandbyProvider())
+		assert.Equal(t, "cluster/dr_status_rs0.json", config.StandbyAzureKey())
+		assert.Empty(t, config.StandbyS3Key(), "no s3-named property may linger on an azure profile")
 		assert.Empty(t, config.StandbyAWSAccessKeyID())
 		assert.Empty(t, config.StandbyAWSSecretAccessKey())
 	})
@@ -256,6 +273,7 @@ func TestSave_ClearsOtherProviderSettings(t *testing.T) {
 func clearStandbySettings() {
 	config.SetStandbyProvider("")
 	config.SetStandbyS3Key("")
+	config.SetStandbyAzureKey("")
 	config.SetStandbyS3Bucket("")
 	config.SetStandbyS3Endpoint("")
 	clearAWSSettings()

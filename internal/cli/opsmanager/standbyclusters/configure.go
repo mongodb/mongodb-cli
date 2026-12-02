@@ -81,21 +81,19 @@ You can use [%s config set] to change these settings at a later time.
 
 func (o *ConfigureOpts) save(provider string) {
 	config.SetStandbyProvider(provider)
-	// The DR state file key stores in the legacy-named
-	// standby_clusters_s3_key property — the single slot for both providers,
-	// so legacy automation updating it keeps working.
-	config.SetStandbyS3Key(o.stateFileKey())
 	if provider == providerAzure {
 		clearAWSSettings()
 		creds := o.azureCredentials()
 		config.SetStandbyAzureAccountName(creds.AccountName)
 		config.SetStandbyAzureContainerName(creds.ContainerName)
+		config.SetStandbyAzureKey(o.stateFileKey())
 		config.SetStandbyAzureAccessKey(creds.AccountKey)
 		config.SetStandbyAzureEndpoint(creds.Endpoint)
 		return
 	}
 	clearAzureSettings()
 	creds := o.credentials()
+	config.SetStandbyS3Key(o.stateFileKey())
 	config.SetStandbyS3Bucket(creds.BucketName)
 	config.SetStandbyAWSRegion(creds.Region)
 	config.SetStandbyAWSAuthMode(string(creds.AuthMode))
@@ -117,8 +115,10 @@ func clearAzureSettings() {
 	config.SetStandbyAzureEndpoint("")
 }
 
-// clearAWSSettings is clearAzureSettings's AWS counterpart.
+// clearAWSSettings is clearAzureSettings's AWS counterpart. Clearing the
+// legacy s3 key keeps an s3-named property out of Azure profiles too.
 func clearAWSSettings() {
+	config.SetStandbyS3Key("")
 	config.SetStandbyS3Bucket("")
 	config.SetStandbyAWSRegion("")
 	config.SetStandbyAWSAuthMode("")

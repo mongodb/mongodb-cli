@@ -187,25 +187,31 @@ func TestConfig_Rename(t *testing.T) {
 	})
 }
 
-func TestStandbyStateFileKey_SingleSlot(t *testing.T) {
-	// The DR state file key has ONE stored property: the legacy-named
-	// standby_clusters_s3_key (the --stateFileKey flag is only a flag-level
-	// alias). A second canonical property would silently shadow legacy
-	// automation updates (config set standby_clusters_s3_key /
+func TestStandbyStateFileKey_PropertyScoping(t *testing.T) {
+	// The DR state file key is provider-scoped: AWS keeps the legacy-named
+	// standby_clusters_s3_key (pre-Azure automation writes it — its read path
+	// must never change), Azure gets its own azure_key. A provider-NEUTRAL
+	// second property must not exist: a neutral slot would shadow the s3 key
+	// updates legacy automation makes (config set standby_clusters_s3_key /
 	// MCLI_STANDBY_CLUSTERS_S3_KEY) with a stale value.
-	hasS3Key, hasStateFileKey := false, false
+	hasS3Key, hasAzureKey, hasNeutralKey := false, false, false
 	for _, p := range Properties() {
 		switch p {
 		case "standby_clusters_s3_key":
 			hasS3Key = true
-		case "standby_clusters_state_file_key":
-			hasStateFileKey = true
+		case "standby_clusters_azure_key":
+			hasAzureKey = true
+		case "standby_clusters_state_file_key", "standby_clusters_key":
+			hasNeutralKey = true
 		}
 	}
 	if !hasS3Key {
 		t.Fatal("standby_clusters_s3_key must stay a registered property")
 	}
-	if hasStateFileKey {
-		t.Fatal("standby_clusters_state_file_key must not exist: one stored slot for legacy automation")
+	if !hasAzureKey {
+		t.Fatal("standby_clusters_azure_key must be a registered property")
+	}
+	if hasNeutralKey {
+		t.Fatal("no provider-neutral key property may exist: it would shadow legacy s3-key updates")
 	}
 }

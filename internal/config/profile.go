@@ -65,13 +65,15 @@ const (
 	MongoCLI                     = "mongocli"
 	// Standby Clusters settings. These commands talk to blob storage directly
 	// (Amazon S3 or Azure Blob Storage, selected by standby_clusters_provider),
-	// not to the Ops Manager API, so they use their own set of keys. The
-	// standby_clusters_s3_key name predates Azure support but stays the single
-	// stored property for the DR state file key, provider-neutral in meaning:
-	// keeping one slot means legacy automation updating it (config set /
-	// MCLI_STANDBY_CLUSTERS_S3_KEY) keeps working, with no second copy to
-	// fall out of sync. The --stateFileKey flag is the friendly alias.
+	// not to the Ops Manager API, so they use their own set of keys. The DR
+	// state file key is provider-scoped like the rest: AWS keeps the
+	// legacy-named standby_clusters_s3_key (every pre-Azure profile and
+	// automation already writes it — renaming storage would break them), and
+	// Azure gets standby_clusters_azure_key. An Azure read falls back to the
+	// s3 key so a pre-Azure profile re-pointed at Azure without reconfiguring
+	// still works.
 	standbyProvider           = "standby_clusters_provider"
+	standbyAzureKey           = "standby_clusters_azure_key"
 	standbyS3Bucket           = "standby_clusters_s3_bucket"
 	standbyS3Key              = "standby_clusters_s3_key"
 	standbyS3Endpoint         = "standby_clusters_s3_endpoint"
@@ -132,6 +134,7 @@ func Properties() []string {
 		skipUpdateCheck,
 		AccessTokenField,
 		RefreshTokenField,
+		standbyAzureKey,
 		standbyProvider,
 		standbyS3Bucket,
 		standbyS3Key,
@@ -500,18 +503,33 @@ func (p *Profile) SetStandbyS3Bucket(v string) {
 	p.Set(standbyS3Bucket, v)
 }
 
-// StandbyS3Key gets the object key of the standby-clusters DR state file.
-// The property name predates Azure support but stays the single stored slot
-// for both providers (see the block comment on the standby settings).
+// StandbyS3Key gets the object key of the standby-clusters DR state file:
+// the property the AWS side reads (and the fallback the Azure side keeps
+// for pre-Azure profiles).
 func StandbyS3Key() string { return Default().StandbyS3Key() }
 func (p *Profile) StandbyS3Key() string {
 	return p.GetString(standbyS3Key)
 }
 
-// SetStandbyS3Key sets the object key of the standby-clusters DR state file.
+// SetStandbyS3Key sets the object key of the standby-clusters DR state file
+// in the legacy-named standby_clusters_s3_key property.
 func SetStandbyS3Key(v string) { Default().SetStandbyS3Key(v) }
 func (p *Profile) SetStandbyS3Key(v string) {
 	p.Set(standbyS3Key, v)
+}
+
+// StandbyAzureKey gets the object key of the standby-clusters DR state file
+// in the Azure Blob container: the property the Azure side reads and writes.
+func StandbyAzureKey() string { return Default().StandbyAzureKey() }
+func (p *Profile) StandbyAzureKey() string {
+	return p.GetString(standbyAzureKey)
+}
+
+// SetStandbyAzureKey sets the object key of the standby-clusters DR state
+// file in the standby_clusters_azure_key property.
+func SetStandbyAzureKey(v string) { Default().SetStandbyAzureKey(v) }
+func (p *Profile) SetStandbyAzureKey(v string) {
+	p.Set(standbyAzureKey, v)
 }
 
 // StandbyS3Endpoint gets the custom S3 endpoint for S3-compatible stores.

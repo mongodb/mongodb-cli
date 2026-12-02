@@ -172,7 +172,15 @@ func (o *opts) s3EndpointValue() string {
 	return cmp.Or(o.endpoint, config.StandbyS3Endpoint())
 }
 
+// stateFileKey resolves the DR state file object key: provider-scoped like
+// every other standby setting. Azure reads its own property with a fallback
+// to the legacy s3 key (a pre-Azure profile re-pointed at Azure without
+// reconfiguring); AWS reads only the s3 key, byte-for-byte the pre-Azure
+// behavior.
 func (o *opts) stateFileKey() string {
+	if o.resolvedProvider() == providerAzure {
+		return cmp.Or(o.key, config.StandbyAzureKey(), config.StandbyS3Key())
+	}
 	return cmp.Or(o.key, config.StandbyS3Key())
 }
 
