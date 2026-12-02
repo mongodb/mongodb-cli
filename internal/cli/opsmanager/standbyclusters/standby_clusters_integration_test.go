@@ -53,7 +53,7 @@ const (
 // Per-test blob prefixes; shared with the Azure twin suite (goconst).
 const (
 	itConfigureDescribeFailoverKey = "it/configure-describe-failover/dr_status.json"
-	itBadCredentialsKey            = "it/bad-credentials/dr_status.json"
+	itBadCredentialsKey            = "it/bad-credentials/dr_status.json" // #nosec G101 -- blob key prefix, not a credential
 	itLagPrefix                    = "it/lag"
 	itLagMissingPrefix             = "it/lag-missing"
 )
