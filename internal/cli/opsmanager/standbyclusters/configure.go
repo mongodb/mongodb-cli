@@ -107,10 +107,13 @@ func (o *ConfigureOpts) save(provider string) {
 // clearAzureSettings removes the Azure provider's settings from the profile:
 // on a switch back to AWS they would otherwise linger on disk — stale
 // secrets that resolvedCredentials still pick up as live inputs when a
-// command runs with --provider azure.
+// command runs with --provider azure. The azure key is cleared with the
+// rest: a later --provider azure run must not prefer a stale key over the
+// current s3-key fallback.
 func clearAzureSettings() {
 	config.SetStandbyAzureAccountName("")
 	config.SetStandbyAzureContainerName("")
+	config.SetStandbyAzureKey("")
 	config.SetStandbyAzureAccessKey("")
 	config.SetStandbyAzureEndpoint("")
 }

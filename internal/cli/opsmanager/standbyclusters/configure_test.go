@@ -239,6 +239,7 @@ func TestSave_ClearsOtherProviderSettings(t *testing.T) {
 		config.SetStandbyProvider(providerAzure)
 		config.SetStandbyAzureAccountName("account")
 		config.SetStandbyAzureContainerName("container")
+		config.SetStandbyAzureKey("azure/dr_status_rs0.json")
 		config.SetStandbyAzureAccessKey("key")
 		config.SetStandbyAzureEndpoint("http://127.0.0.1:10000/devstoreaccount1")
 
@@ -248,6 +249,7 @@ func TestSave_ClearsOtherProviderSettings(t *testing.T) {
 		assert.Equal(t, providerAWS, config.StandbyProvider())
 		assert.Empty(t, config.StandbyAzureAccountName())
 		assert.Empty(t, config.StandbyAzureContainerName())
+		assert.Empty(t, config.StandbyAzureKey(), "a stale azure key would beat the s3-key fallback on a later --provider azure run")
 		assert.Empty(t, config.StandbyAzureAccessKey())
 		assert.Empty(t, config.StandbyAzureEndpoint())
 	})
