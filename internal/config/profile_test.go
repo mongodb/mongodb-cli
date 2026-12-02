@@ -21,6 +21,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/spf13/afero"
 	"github.com/stretchr/testify/require"
 )
 
@@ -159,15 +160,29 @@ func TestConfig_SetName(t *testing.T) {
 }
 
 func TestConfig_Rename(t *testing.T) {
+	// Rename writes the global viper settings to p.Filename(). Called on the
+	// real Default profile that path is the developer's actual config.toml,
+	// and in a unit test viper holds nothing loaded — so the write empties the
+	// real file. Run the test against an isolated in-memory profile instead,
+	// like the integration tests in profile_integration_test.go do.
+	isolatedProfile := func(t *testing.T) *Profile {
+		t.Helper()
+		return &Profile{
+			name:      DefaultProfile,
+			configDir: t.TempDir(),
+			fs:        afero.NewMemMapFs(),
+		}
+	}
+
 	t.Run("valid", func(t *testing.T) {
-		require.NoError(t, Rename("default"))
-		require.NoError(t, Rename("default-123"))
-		require.NoError(t, Rename("default-test"))
+		for _, name := range []string{"default", "default-123", "default-test"} {
+			require.NoError(t, isolatedProfile(t).Rename(name))
+		}
 	})
 
 	t.Run("invalid", func(t *testing.T) {
-		require.Error(t, Rename("d.efault"))
-		require.Error(t, Rename("default.123"))
-		require.Error(t, Rename("default.test"))
+		for _, name := range []string{"d.efault", "default.123", "default.test"} {
+			require.Error(t, isolatedProfile(t).Rename(name))
+		}
 	})
 }
