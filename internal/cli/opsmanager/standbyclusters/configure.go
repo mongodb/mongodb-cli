@@ -81,9 +81,10 @@ You can use [%s config set] to change these settings at a later time.
 
 func (o *ConfigureOpts) save(provider string) {
 	config.SetStandbyProvider(provider)
-	// SetStandbyStateFileKey stores in the legacy-named
-	// standby_clusters_s3_key property — the single slot for both providers.
-	config.SetStandbyStateFileKey(o.stateFileKey())
+	// The DR state file key stores in the legacy-named
+	// standby_clusters_s3_key property — the single slot for both providers,
+	// so legacy automation updating it keeps working.
+	config.SetStandbyS3Key(o.stateFileKey())
 	if provider == providerAzure {
 		clearAWSSettings()
 		creds := o.azureCredentials()

@@ -501,24 +501,11 @@ func (p *Profile) SetStandbyS3Bucket(v string) {
 }
 
 // StandbyS3Key gets the object key of the standby-clusters DR state file.
+// The property name predates Azure support but stays the single stored slot
+// for both providers (see the block comment on the standby settings).
 func StandbyS3Key() string { return Default().StandbyS3Key() }
 func (p *Profile) StandbyS3Key() string {
 	return p.GetString(standbyS3Key)
-}
-
-// StandbyStateFileKey gets the object key of the standby-clusters DR state
-// file — the legacy-named standby_clusters_s3_key property, which stays the
-// single stored slot for both providers.
-func StandbyStateFileKey() string { return Default().StandbyStateFileKey() }
-func (p *Profile) StandbyStateFileKey() string {
-	return p.StandbyS3Key()
-}
-
-// SetStandbyStateFileKey sets the object key of the standby-clusters DR state
-// file, stored in the legacy-named standby_clusters_s3_key property.
-func SetStandbyStateFileKey(v string) { Default().SetStandbyStateFileKey(v) }
-func (p *Profile) SetStandbyStateFileKey(v string) {
-	p.SetStandbyS3Key(v)
 }
 
 // SetStandbyS3Key sets the object key of the standby-clusters DR state file.
