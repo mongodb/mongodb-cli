@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/spf13/afero"
+	"github.com/spf13/viper"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,6 +32,11 @@ const (
 )
 
 func testProfile(profileContents string) *Profile {
+	// The Profile machinery works on the package-global viper instance:
+	// Profile.Set writes into viper's override layer, which outlives config
+	// reloads and would shadow this profile's file for any later test.
+	// Reset so every test starts from clean global state.
+	viper.Reset()
 	fs := afero.NewMemMapFs()
 	testConfigDir, _ := filepath.Abs("test")
 
@@ -183,4 +189,21 @@ func TestProfile_Set(t *testing.T) {
 	profile.Set(projectID, "newProjectId")
 
 	assert.Equal(t, "newProjectId", profile.ProjectID(), "project id should be set to new value")
+}
+
+func TestProfile_Map_RedactsAzureAccessKey(t *testing.T) {
+	// The Azure storage account access key grants full read/write to the DR
+	// state container, so it must be redacted exactly like the AWS secret
+	// access key (CLOUDP-459864 review finding 1).
+	profile := testProfile(`
+[default]
+  standby_clusters_azure_access_key = "azure-account-secret"
+  standby_clusters_aws_secret_access_key = "aws-account-secret"
+`)
+	require.NoError(t, profile.LoadMongoCLIConfig(false))
+
+	desc := profile.Map()
+	assert.Equal(t, "redacted", desc["standby_clusters_azure_access_key"],
+		"the Azure access key must be redacted like the AWS secret access key")
+	assert.Equal(t, "redacted", desc["standby_clusters_aws_secret_access_key"])
 }

@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/bsontype"
@@ -31,6 +32,30 @@ var ErrEmptyClusterStatus = errors.New("cluster status data is empty")
 // knows how to decode. It is part of the cluster_status_v1 wire contract and
 // must be kept in sync with the agent that writes the document.
 const ClusterStatusSchemaVersion = 1
+
+// clusterStatusObjectName is the fixed filename of the cluster status object
+// published next to the DR state file in the same cluster prefix directory.
+const clusterStatusObjectName = "cluster_status_v1.bson"
+
+// ClusterStatusKey derives the blob-storage key of the cluster status object
+// from the configured DR state file key, independent of the storage provider.
+// The status object lives at the root of the same cluster prefix directory as
+// the DR file, so the DR filename is replaced and the directory prefix is
+// preserved.
+//
+// Returns an error if drFileKey has no "/": a bare filename means the key
+// carries no cluster prefix directory, so the status object location would be
+// meaningless.
+func ClusterStatusKey(drFileKey string) (string, error) {
+	idx := strings.LastIndex(drFileKey, "/")
+	if idx < 0 {
+		return "", fmt.Errorf(
+			"invalid DR state file key %q: the configured key must include the cluster prefix directory, for example \"<cluster-prefix>/dr_status_rs0.json\"",
+			drFileKey,
+		)
+	}
+	return drFileKey[:idx+1] + clusterStatusObjectName, nil
+}
 
 // ClusterStatus mirrors the cluster_status_v1 document written to blob storage
 // by the agent. It is the single source of truth for the contract: the BSON

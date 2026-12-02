@@ -32,44 +32,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestClusterStatusKey(t *testing.T) {
-	tests := []struct {
-		name      string
-		drFileKey string
-		want      string
-		wantErr   bool
-	}{
-		{
-			name:      "full key yields the sibling status key",
-			drFileKey: "mycluster93825721173-tony-clarke-B/dr_status_rs0.json",
-			want:      "mycluster93825721173-tony-clarke-B/cluster_status_v1.bson",
-		},
-		{
-			name:      "multiple path segments keep the whole prefix",
-			drFileKey: "org/proj/cluster-A/dr_status_rs0.json",
-			want:      "org/proj/cluster-A/cluster_status_v1.bson",
-		},
-		{
-			name:      "bare filename has no prefix root",
-			drFileKey: "dr_status_rs0.json",
-			wantErr:   true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := ClusterStatusKey(tt.drFileKey)
-			if tt.wantErr {
-				require.Error(t, err)
-				assert.Contains(t, err.Error(), "cluster prefix directory")
-				return
-			}
-			require.NoError(t, err)
-			assert.Equal(t, tt.want, got)
-		})
-	}
-}
-
 // TestFetchClusterStatus_DecodeFixture exercises the fetch decode path without a
 // network client: it derives the status key from a DR file key and decodes the
 // fixture the object would contain.

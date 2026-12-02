@@ -1,5 +1,7 @@
 {
 	"github.com/AlecAivazis/survey/v2": "mongocli",
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore": "mongocli",
+	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob": "mongocli",
 	"github.com/aws/aws-sdk-go-v2": "mongocli",
 	"github.com/aws/aws-sdk-go-v2/config": "mongocli",
 	"github.com/aws/aws-sdk-go-v2/credentials": "mongocli",

@@ -15,10 +15,16 @@ mongocli ops-manager standby-clusters configure
 Configure access to the disaster recovery state file of your standby cluster.
 
 Guides you through setting up access to the standby cluster disaster
-recovery (DR) state file in Amazon S3: bucket, object key, region, and AWS
-credentials. Supports static AWS access keys, IAM role assumption, and the
-default AWS credentials chain (environment variables, ~/.aws, instance
-profiles, and AWS SSO after 'aws sso login').
+recovery (DR) state file in blob storage: Amazon S3 (the default) or Azure
+Blob Storage.
+
+For S3 you configure the bucket, object key, region, and AWS credentials:
+static AWS access keys, IAM role assumption, or the default AWS credentials
+chain (environment variables, ~/.aws, instance profiles, and AWS SSO after
+'aws sso login').
+
+For Azure you configure the storage account, container, object key, and the
+storage account access key.
 
 The settings are stored in your mongocli profile. All values can also be
 provided as flags or MCLI_* environment variables for scripted setup.
@@ -68,10 +74,30 @@ Options
      - string
      - false
      - AWS Secret Access Key that can access the Amazon S3 bucket specified in s3BucketName.
+   * - --azureAccessKey
+     - string
+     - false
+     - Azure storage account access key that can access the container specified in azureContainerName.
+   * - --azureAccountName
+     - string
+     - false
+     - Name of the Azure storage account that holds the standby cluster DR state file.
+   * - --azureContainerName
+     - string
+     - false
+     - Name of the Azure Blob container that holds the standby cluster DR state file.
+   * - --azureEndpoint
+     - string
+     - false
+     - URL of a custom Azure Blob endpoint for the standby cluster DR state file. Use only for emulators such as Azurite or non-public-cloud endpoints.
    * - -h, --help
      - 
      - false
      - help for configure
+   * - --provider
+     - string
+     - false
+     - Cloud provider hosting the standby cluster DR state file. Valid values are aws or azure. Defaults to aws.
    * - --s3BucketEndpoint
      - string
      - false
@@ -80,10 +106,10 @@ Options
      - string
      - false
      - Name of the Amazon S3 bucket that holds the standby cluster DR state file.
-   * - --s3Key
+   * - --stateFileKey
      - string
      - false
-     - Object key of the standby cluster DR state file, for example <clusterPrefix>/dr_status_<componentId>.json.
+     - Object key of the standby cluster DR state file in the bucket or container, for example <clusterPrefix>/dr_status_<componentId>.json.
 
 Inherited Options
 -----------------
@@ -117,7 +143,19 @@ Examples
    # Configure with static AWS credentials, no prompts:
    mongocli ops-manager standby-clusters configure \
      --s3BucketName my-dr-bucket \
-     --s3Key my-cluster/dr_status_my-cluster.json \
+     --stateFileKey my-cluster/dr_status_my-cluster.json \
      --awsRegion us-east-1 \
      --awsAuthMode staticCredentials \
      --awsAccessKey AKIA... --awsSecretKey ...
+
+   
+.. code-block::
+   :copyable: false
+
+   # Configure for Azure Blob Storage, no prompts:
+   mongocli ops-manager standby-clusters configure \
+     --provider azure \
+     --azureAccountName mydraccount \
+     --azureContainerName my-dr-container \
+     --azureAccessKey ... \
+     --stateFileKey my-cluster/dr_status_my-cluster.json

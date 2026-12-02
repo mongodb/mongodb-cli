@@ -121,6 +121,52 @@ func (s *S3StateStore) FullPath() string {
 	return fmt.Sprintf("s3://%s/%s", s.bucket, s.key)
 }
 
+// FetchClusterStatus retrieves and decodes the cluster_status_v1 object that the
+// agent publishes alongside the DR state file, in the same bucket.
+func (s *S3StateStore) FetchClusterStatus(ctx context.Context) (*ClusterStatus, error) {
+	key, err := ClusterStatusKey(s.key)
+	if err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("s3://%s/%s", s.bucket, key)
+
+	result, err := s.client.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: &s.bucket,
+		Key:    &key,
+	})
+	if err != nil {
+		// A 404 (absent) and a 403 (S3's ambiguous AccessDenied: the object may be
+		// missing or merely denied when the caller lacks s3:ListBucket) share the
+		// same not-found diagnosis; classifyGetObjectError centralizes that split
+		// with FetchDRState. The 403 variant adds the access caveat and keeps the
+		// original cause, so a real credential failure stays actionable.
+		notFound := fmt.Sprintf(
+			"cluster status object not found at %s; the standby pair must be switchover-capable (linked) and running a build that publishes cluster status",
+			path,
+		)
+		forbidden := fmt.Sprintf(
+			"cluster status object not found at %s (or the credentials lack access to it): the standby pair must be switchover-capable (linked) and running a build that publishes cluster status; also verify the credentials' S3 access",
+			path,
+		)
+		if handled, out := classifyGetObjectError(err, notFound, forbidden); handled {
+			return nil, out
+		}
+		return nil, fmt.Errorf("error fetching cluster status from %s: %w", path, withAuthHint(err))
+	}
+	defer result.Body.Close()
+
+	body, err := io.ReadAll(result.Body)
+	if err != nil {
+		return nil, fmt.Errorf("error reading cluster status body from %s: %w", path, err)
+	}
+
+	status, err := UnmarshalClusterStatus(body)
+	if err != nil {
+		return nil, fmt.Errorf("error parsing cluster status from %s: %w", path, err)
+	}
+	return status, nil
+}
+
 func withAuthHint(err error) error {
 	msg := err.Error()
 	switch {

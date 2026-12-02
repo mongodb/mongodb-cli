@@ -15,7 +15,8 @@ mongocli ops-manager standby-clusters failover
 Trigger a failover of your standby cluster without Ops Manager.
 
 Promotes the standby cluster to active by writing the PromoteStandby
-state to the disaster recovery (DR) state file in S3.
+state to the disaster recovery (DR) state file in blob storage (Amazon S3
+by default, or Azure Blob Storage).
 
 The command fails unless the current state is 'Standby'. The write is guarded against
 concurrent modifications.
@@ -68,6 +69,22 @@ Options
      - string
      - false
      - AWS Secret Access Key that can access the Amazon S3 bucket specified in s3BucketName.
+   * - --azureAccessKey
+     - string
+     - false
+     - Azure storage account access key that can access the container specified in azureContainerName.
+   * - --azureAccountName
+     - string
+     - false
+     - Name of the Azure storage account that holds the standby cluster DR state file.
+   * - --azureContainerName
+     - string
+     - false
+     - Name of the Azure Blob container that holds the standby cluster DR state file.
+   * - --azureEndpoint
+     - string
+     - false
+     - URL of a custom Azure Blob endpoint for the standby cluster DR state file. Use only for emulators such as Azurite or non-public-cloud endpoints.
    * - --force
      - 
      - false
@@ -80,6 +97,10 @@ Options
      - string
      - false
      - Output format. Valid values are json, json-path, go-template, or go-template-file. To see the full output, use the -o json option.
+   * - --provider
+     - string
+     - false
+     - Cloud provider hosting the standby cluster DR state file. Valid values are aws or azure. Defaults to aws.
    * - --s3BucketEndpoint
      - string
      - false
@@ -88,10 +109,10 @@ Options
      - string
      - false
      - Name of the Amazon S3 bucket that holds the standby cluster DR state file.
-   * - --s3Key
+   * - --stateFileKey
      - string
      - false
-     - Object key of the standby cluster DR state file, for example <clusterPrefix>/dr_status_<componentId>.json.
+     - Object key of the standby cluster DR state file in the bucket or container, for example <clusterPrefix>/dr_status_<componentId>.json.
    * - -w, --watch
      - 
      - false

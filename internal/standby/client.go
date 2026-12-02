@@ -15,8 +15,8 @@
 // Package standby reads and writes the standby cluster disaster recovery (DR)
 // state file directly in blob storage, bypassing the Ops Manager API so the
 // break-glass failover remains available when Ops Manager is unreachable.
-// Provider-specific implementations live in s3_client.go (and future
-// siblings); this file holds the provider-agnostic contract.
+// Provider-specific implementations live in s3_client.go and azure_client.go;
+// this file holds the provider-agnostic contract.
 package standby
 
 import (
@@ -35,8 +35,10 @@ var ErrObjectDoesNotExist = errors.New("object does not exist")
 type StateStore interface {
 	// FetchDRState retrieves the DR status file. Returns the parsed state and
 	// the ETag for use in conditional writes, or (nil, "", nil) if absent (404).
-	// A 403 is ambiguous (the object may be absent or access may be denied) and
-	// is returned as an error carrying both possibilities.
+	// A 403 is returned as an error, never collapsed into (nil, "", nil):
+	// whether it is ambiguous between "absent" and "denied" is provider
+	// specific (S3 without s3:ListBucket cannot distinguish; Azure can), so
+	// implementations keep the cause and their guidance on the error.
 	FetchDRState(ctx context.Context) (*RemoteDRState, string, error)
 	// FetchClusterStatus retrieves the cluster status object published next to
 	// the DR status file. Returns an error if the object is absent.
