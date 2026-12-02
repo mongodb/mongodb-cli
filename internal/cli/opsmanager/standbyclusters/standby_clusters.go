@@ -173,7 +173,7 @@ func (o *opts) s3EndpointValue() string {
 }
 
 func (o *opts) stateFileKey() string {
-	return cmp.Or(o.key, config.StandbyStateFileKey(), config.StandbyS3Key())
+	return cmp.Or(o.key, config.StandbyS3Key())
 }
 
 // newStore builds the provider-appropriate state store from the resolved

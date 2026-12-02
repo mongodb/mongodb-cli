@@ -16,7 +16,6 @@ package config
 
 import (
 	"bytes"
-	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -66,12 +65,12 @@ const (
 	MongoCLI                     = "mongocli"
 	// Standby Clusters settings. These commands talk to blob storage directly
 	// (Amazon S3 or Azure Blob Storage, selected by standby_clusters_provider),
-	// not to the Ops Manager API, so they use their own set of keys. The DR
-	// state file key's provider-neutral name is standby_clusters_state_file_key;
-	// standby_clusters_s3_key predates Azure support and is still written as a
-	// secondary copy so older CLI releases (and pre-existing profiles) keep
-	// working.
-	standbyStateFileKey       = "standby_clusters_state_file_key"
+	// not to the Ops Manager API, so they use their own set of keys. The
+	// standby_clusters_s3_key name predates Azure support but stays the single
+	// stored property for the DR state file key, provider-neutral in meaning:
+	// keeping one slot means legacy automation updating it (config set /
+	// MCLI_STANDBY_CLUSTERS_S3_KEY) keeps working, with no second copy to
+	// fall out of sync. The --stateFileKey flag is the friendly alias.
 	standbyProvider           = "standby_clusters_provider"
 	standbyS3Bucket           = "standby_clusters_s3_bucket"
 	standbyS3Key              = "standby_clusters_s3_key"
@@ -133,7 +132,6 @@ func Properties() []string {
 		skipUpdateCheck,
 		AccessTokenField,
 		RefreshTokenField,
-		standbyStateFileKey,
 		standbyProvider,
 		standbyS3Bucket,
 		standbyS3Key,
@@ -508,22 +506,19 @@ func (p *Profile) StandbyS3Key() string {
 	return p.GetString(standbyS3Key)
 }
 
-// StandbyStateFileKey gets the provider-neutral object key of the
-// standby-clusters DR state file: the canonical property. Older profiles may
-// only carry the legacy standby_clusters_s3_key copy, so it falls back to it.
+// StandbyStateFileKey gets the object key of the standby-clusters DR state
+// file — the legacy-named standby_clusters_s3_key property, which stays the
+// single stored slot for both providers.
 func StandbyStateFileKey() string { return Default().StandbyStateFileKey() }
 func (p *Profile) StandbyStateFileKey() string {
-	return cmp.Or(p.GetString(standbyStateFileKey), p.StandbyS3Key())
+	return p.StandbyS3Key()
 }
 
-// SetStandbyStateFileKey sets the provider-neutral object key of the
-// standby-clusters DR state file. The legacy standby_clusters_s3_key copy is
-// written alongside it, so older CLI releases reading the same profile keep
-// working.
+// SetStandbyStateFileKey sets the object key of the standby-clusters DR state
+// file, stored in the legacy-named standby_clusters_s3_key property.
 func SetStandbyStateFileKey(v string) { Default().SetStandbyStateFileKey(v) }
 func (p *Profile) SetStandbyStateFileKey(v string) {
-	p.Set(standbyStateFileKey, v)
-	p.Set(standbyS3Key, v)
+	p.SetStandbyS3Key(v)
 }
 
 // SetStandbyS3Key sets the object key of the standby-clusters DR state file.

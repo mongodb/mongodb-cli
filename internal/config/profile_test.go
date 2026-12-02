@@ -186,3 +186,22 @@ func TestConfig_Rename(t *testing.T) {
 		}
 	})
 }
+
+func TestStandbyStateFileKey_SingleSlotAlias(t *testing.T) {
+	// The DR state file key has ONE stored property (the legacy-named
+	// standby_clusters_s3_key): the --stateFileKey flag and these helpers are
+	// aliases of it. A second canonical slot would silently shadow legacy
+	// automation updates (config set standby_clusters_s3_key /
+	// MCLI_STANDBY_CLUSTERS_S3_KEY) with a stale value.
+	t.Cleanup(func() { SetStandbyS3Key("") })
+
+	SetStandbyS3Key("legacy/path/dr_status.json")
+	if got := StandbyStateFileKey(); got != "legacy/path/dr_status.json" {
+		t.Fatalf("StandbyStateFileKey() = %q, want the s3-key value", got)
+	}
+
+	SetStandbyStateFileKey("canonical/path/dr_status.json")
+	if got := StandbyS3Key(); got != "canonical/path/dr_status.json" {
+		t.Fatalf("StandbyS3Key() = %q, want the state-file-key value", got)
+	}
+}

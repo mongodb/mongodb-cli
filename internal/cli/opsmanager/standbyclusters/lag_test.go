@@ -521,12 +521,13 @@ func TestLag_RunNoStandbyAfterFailover(t *testing.T) {
 }
 
 // JSON keeps the full-document contract even when there is no standby: the
-// empty document is machine-readable absence.
+// empty document is machine-readable absence. The DR state file is not
+// fetched at all on the JSON path — the single status fetch is the whole
+// cost.
 func TestLag_RunJSONNoStandby(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockStateStore(ctrl)
 
-	expectStandbyState(mockStore, standby.StateActive)
 	mockStore.EXPECT().FetchClusterStatus(gomock.Any()).Return(clusterStatusWithLag(float64Ptr(40)), nil).Times(1)
 
 	var out bytes.Buffer

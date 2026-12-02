@@ -255,7 +255,6 @@ func TestSave_ClearsOtherProviderSettings(t *testing.T) {
 // in-memory viper state does not leak between tests.
 func clearStandbySettings() {
 	config.SetStandbyProvider("")
-	config.SetStandbyStateFileKey("")
 	config.SetStandbyS3Key("")
 	config.SetStandbyS3Bucket("")
 	config.SetStandbyS3Endpoint("")
