@@ -151,15 +151,12 @@ func (o *ConfigureOpts) askProvider() error {
 	if !stdinIsTerminal() {
 		return nil
 	}
-	if err := survey.AskOne(&survey.Select{
+	return survey.AskOne(&survey.Select{
 		Message: "Cloud provider hosting the DR state file:",
 		Options: validProviders,
 		Default: o.provider,
 		Help:    "aws: Amazon S3 (bucket + AWS credentials). azure: Azure Blob Storage (storage account + container + account access key).",
-	}, &o.provider); err != nil {
-		return err
-	}
-	return nil
+	}, &o.provider)
 }
 
 // askAzure prompts for the Azure settings: storage account, DR state file

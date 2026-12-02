@@ -176,14 +176,14 @@ func startFakeAzure(t *testing.T, blobs map[string]azureFakeBlob) (*fakeAzure, s
 // newTestAzureStore builds the store through the same production constructor
 // the CLI uses, pointing the azblob client at the httptest server via the
 // custom endpoint knob and the shared-key test credentials.
-func newTestAzureStore(t *testing.T, endpoint, key string) *AzureStateStore {
+func newTestAzureStore(t *testing.T, endpoint string) *AzureStateStore {
 	t.Helper()
 	store, err := NewAzureStateStore(context.Background(), AzureCredentials{
 		AccountName:   testAzureAccount,
 		AccountKey:    testAzureAccountKey,
 		ContainerName: testAzureContainer,
 		Endpoint:      endpoint,
-	}, key)
+	}, testAzureDRKey)
 	require.NoError(t, err)
 	return store
 }
@@ -191,7 +191,7 @@ func newTestAzureStore(t *testing.T, endpoint, key string) *AzureStateStore {
 func TestNewAzureStateStore(t *testing.T) {
 	t.Run("custom endpoint drives the full path", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, nil)
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		assert.Equal(t, endpoint+"/"+testAzureContainer+"/"+testAzureDRKey, store.FullPath())
 	})
@@ -245,7 +245,7 @@ func TestAzureStateStore_FetchDRState(t *testing.T) {
 
 	t.Run("found decodes the state and etag", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		state, etag, err := store.FetchDRState(context.Background())
 		require.NoError(t, err)
@@ -260,7 +260,7 @@ func TestAzureStateStore_FetchDRState(t *testing.T) {
 	// needed, so absence maps cleanly onto the (nil, "", nil) contract.
 	t.Run("missing blob returns nil state and no error", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		state, etag, err := store.FetchDRState(context.Background())
 		require.NoError(t, err)
@@ -271,7 +271,7 @@ func TestAzureStateStore_FetchDRState(t *testing.T) {
 	t.Run("server error is wrapped, not treated as absent", func(t *testing.T) {
 		f, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
 		f.fail501[testAzureDRKey] = true
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		state, etag, err := store.FetchDRState(context.Background())
 		require.Error(t, err)
@@ -284,7 +284,7 @@ func TestAzureStateStore_FetchDRState(t *testing.T) {
 	t.Run("forbidden blob returns the access error with the cause preserved", func(t *testing.T) {
 		f, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
 		f.fail403[testAzureDRKey] = true
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		state, etag, err := store.FetchDRState(context.Background())
 		require.Error(t, err)
@@ -310,7 +310,7 @@ func TestAzureStateStore_FetchClusterStatus(t *testing.T) {
 
 	t.Run("found decodes the cluster status", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{statusKey: azureBlob(fixture)})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		status, err := store.FetchClusterStatus(context.Background())
 		require.NoError(t, err)
@@ -326,7 +326,7 @@ func TestAzureStateStore_FetchClusterStatus(t *testing.T) {
 
 	t.Run("missing blob reports not found", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		status, err := store.FetchClusterStatus(context.Background())
 		require.Error(t, err)
@@ -339,7 +339,7 @@ func TestAzureStateStore_FetchClusterStatus(t *testing.T) {
 	t.Run("server error is wrapped, not misclassified as not found", func(t *testing.T) {
 		f, endpoint := startFakeAzure(t, map[string]azureFakeBlob{statusKey: azureBlob(fixture)})
 		f.fail501[statusKey] = true
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		status, err := store.FetchClusterStatus(context.Background())
 		require.Error(t, err)
@@ -355,7 +355,7 @@ func TestAzureStateStore_FetchClusterStatus(t *testing.T) {
 		// the not-found prose that sends the user chasing cluster linking.
 		f, endpoint := startFakeAzure(t, map[string]azureFakeBlob{statusKey: azureBlob(fixture)})
 		f.fail403[statusKey] = true
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		status, err := store.FetchClusterStatus(context.Background())
 		require.Error(t, err)
@@ -380,7 +380,7 @@ func TestAzureStateStore_ConditionalPutDRState(t *testing.T) {
 
 	t.Run("matching etag writes the state", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		require.NoError(t, store.ConditionalPutDRState(context.Background(), promoted, `"etag-0"`))
 
@@ -394,7 +394,7 @@ func TestAzureStateStore_ConditionalPutDRState(t *testing.T) {
 
 	t.Run("stale etag returns ErrPreconditionFailed and leaves the blob untouched", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		err := store.ConditionalPutDRState(context.Background(), promoted, `"etag-someone-else-wrote"`)
 		require.ErrorIs(t, err, ErrPreconditionFailed)
@@ -408,7 +408,7 @@ func TestAzureStateStore_ConditionalPutDRState(t *testing.T) {
 
 	t.Run("missing blob with If-Match returns ErrPreconditionFailed", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		err := store.ConditionalPutDRState(context.Background(), promoted, `"etag-0"`)
 		require.ErrorIs(t, err, ErrPreconditionFailed)
@@ -424,7 +424,7 @@ func TestAzureStateStore_TriggerFailover(t *testing.T) {
 
 	t.Run("promotes a standby cluster and persists the new state", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		written, err := TriggerFailover(context.Background(), store)
 		require.NoError(t, err)
@@ -440,7 +440,7 @@ func TestAzureStateStore_TriggerFailover(t *testing.T) {
 	t.Run("re-reads and retries once when the conditional write loses a race", func(t *testing.T) {
 		f, endpoint := startFakeAzure(t, map[string]azureFakeBlob{testAzureDRKey: azureBlob(standbyJSON)})
 		f.conflictOnce = true
-		store := newTestAzureStore(t, endpoint, testAzureDRKey)
+		store := newTestAzureStore(t, endpoint)
 
 		written, err := TriggerFailover(context.Background(), store)
 		require.NoError(t, err)

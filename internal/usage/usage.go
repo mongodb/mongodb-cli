@@ -136,7 +136,7 @@ const (
 	StandbyStateFileKey             = "Object key of the standby cluster DR state file in the bucket or container, for example <clusterPrefix>/dr_status_<componentId>.json."
 	StandbyAzureAccountName         = "Name of the Azure storage account that holds the standby cluster DR state file."
 	StandbyAzureContainerName       = "Name of the Azure Blob container that holds the standby cluster DR state file."
-	StandbyAzureAccessKey           = "Azure storage account access key that can access the container specified in azureContainerName." //nolint:gosec // This is just a message not a credential
+	StandbyAzureAccessKey           = "Azure storage account access key that can access the container specified in azureContainerName."
 	StandbyAzureEndpoint            = "URL of a custom Azure Blob endpoint for the standby cluster DR state file. Use only for emulators such as Azurite or non-public-cloud endpoints."
 	StandbyWatch                    = "Flag that indicates whether to watch the DR state file until the failover completes."
 	StandbyShards                   = "Also report the replication lag of each individual shard."

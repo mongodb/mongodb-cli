@@ -50,6 +50,14 @@ const (
 	testCluster   = "it-cluster"
 )
 
+// Per-test blob prefixes; shared with the Azure twin suite (goconst).
+const (
+	itConfigureDescribeFailoverKey = "it/configure-describe-failover/dr_status.json"
+	itBadCredentialsKey            = "it/bad-credentials/dr_status.json"
+	itLagPrefix                    = "it/lag"
+	itLagMissingPrefix             = "it/lag-missing"
+)
+
 var cliBinary string
 
 func TestMain(m *testing.M) {
@@ -175,7 +183,7 @@ func endpointFlags(endpoint string) []string {
 func TestConfigureDescribeFailover(t *testing.T) {
 	endpoint, client := startMinIO(t)
 	home := t.TempDir()
-	key := "it/configure-describe-failover/dr_status.json"
+	key := itConfigureDescribeFailoverKey
 	seedState(t, client, key, standbyDoc())
 
 	// run configure with non-interactive flags.
@@ -233,7 +241,7 @@ func TestDescribeMissingKey(t *testing.T) {
 func TestDescribeBadCredentials(t *testing.T) {
 	endpoint, client := startMinIO(t)
 	home := t.TempDir()
-	key := "it/bad-credentials/dr_status.json"
+	key := itBadCredentialsKey
 	seedState(t, client, key, standbyDoc())
 
 	flags := append([]string{"standby-clusters", "describe"},
@@ -246,7 +254,7 @@ func TestLagIntegration(t *testing.T) {
 	endpoint, client := startMinIO(t)
 	home := t.TempDir()
 
-	prefix := "it/lag"
+	prefix := itLagPrefix
 	drKey := prefix + "/dr_status_rs0.json"
 	// The DR file makes configure's smoke test pass; the cluster status object
 	// is the sibling the lag command reads.
@@ -300,7 +308,7 @@ func TestLagIntegrationMissingStatusObject(t *testing.T) {
 	endpoint, client := startMinIO(t)
 	home := t.TempDir()
 
-	prefix := "it/lag-missing"
+	prefix := itLagMissingPrefix
 	drKey := prefix + "/dr_status_rs0.json"
 	seedState(t, client, drKey, standbyDoc())
 

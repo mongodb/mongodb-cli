@@ -132,7 +132,7 @@ func azureEndpointFlags(endpoint string) []string {
 func TestConfigureDescribeFailoverAzure(t *testing.T) {
 	endpoint, client := startAzurite(t)
 	home := t.TempDir()
-	key := "it/configure-describe-failover/dr_status.json"
+	key := itConfigureDescribeFailoverKey
 	azureSeedState(t, client, key, standbyDoc())
 
 	// run configure with non-interactive flags.
@@ -185,7 +185,7 @@ func TestConfigureDescribeFailoverAzure(t *testing.T) {
 func TestDescribeBadCredentialsAzure(t *testing.T) {
 	endpoint, client := startAzurite(t)
 	home := t.TempDir()
-	key := "it/bad-credentials/dr_status.json"
+	key := itBadCredentialsKey
 	azureSeedState(t, client, key, standbyDoc())
 
 	flags := append([]string{"standby-clusters", "describe"},
@@ -200,7 +200,7 @@ func TestLagIntegrationAzure(t *testing.T) {
 	endpoint, client := startAzurite(t)
 	home := t.TempDir()
 
-	prefix := "it/lag"
+	prefix := itLagPrefix
 	drKey := prefix + "/dr_status_rs0.json"
 	// The DR file makes configure's smoke test pass; the cluster status object
 	// is the sibling the lag command reads.
@@ -254,7 +254,7 @@ func TestLagIntegrationMissingStatusObjectAzure(t *testing.T) {
 	endpoint, client := startAzurite(t)
 	home := t.TempDir()
 
-	prefix := "it/lag-missing"
+	prefix := itLagMissingPrefix
 	drKey := prefix + "/dr_status_rs0.json"
 	azureSeedState(t, client, drKey, standbyDoc())
 
@@ -280,7 +280,7 @@ func TestConfigureAzure_NoPromptWhenKeyFlagGiven(t *testing.T) {
 
 	args := append([]string{"ops-manager", "standby-clusters", "configure"}, azureEndpointFlags(endpoint)...)
 	args = append(args, "--stateFileKey", key)
-	cmd := exec.Command(cliBinary, args...)
+	cmd := exec.CommandContext(t.Context(), cliBinary, args...)
 	cmd.Env = []string{
 		"PATH=" + os.Getenv("PATH"),
 		"HOME=" + home,
