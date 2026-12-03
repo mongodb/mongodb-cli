@@ -21,6 +21,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/spf13/afero"
 	"github.com/stretchr/testify/require"
 )
 
@@ -159,15 +160,58 @@ func TestConfig_SetName(t *testing.T) {
 }
 
 func TestConfig_Rename(t *testing.T) {
+	// Rename writes the global viper settings to p.Filename(). Called on the
+	// real Default profile that path is the developer's actual config.toml,
+	// and in a unit test viper holds nothing loaded — so the write empties the
+	// real file. Run the test against an isolated in-memory profile instead,
+	// like the integration tests in profile_integration_test.go do.
+	isolatedProfile := func(t *testing.T) *Profile {
+		t.Helper()
+		return &Profile{
+			name:      DefaultProfile,
+			configDir: t.TempDir(),
+			fs:        afero.NewMemMapFs(),
+		}
+	}
+
 	t.Run("valid", func(t *testing.T) {
-		require.NoError(t, Rename("default"))
-		require.NoError(t, Rename("default-123"))
-		require.NoError(t, Rename("default-test"))
+		for _, name := range []string{"default", "default-123", "default-test"} {
+			require.NoError(t, isolatedProfile(t).Rename(name))
+		}
 	})
 
 	t.Run("invalid", func(t *testing.T) {
-		require.Error(t, Rename("d.efault"))
-		require.Error(t, Rename("default.123"))
-		require.Error(t, Rename("default.test"))
+		for _, name := range []string{"d.efault", "default.123", "default.test"} {
+			require.Error(t, isolatedProfile(t).Rename(name))
+		}
 	})
+}
+
+func TestStandbyStateFileKey_PropertyScoping(t *testing.T) {
+	// The DR state file key is provider-scoped: AWS keeps the legacy-named
+	// standby_clusters_s3_key (pre-Azure automation writes it — its read path
+	// must never change), Azure gets its own azure_key. A provider-NEUTRAL
+	// second property must not exist: a neutral slot would shadow the s3 key
+	// updates legacy automation makes (config set standby_clusters_s3_key /
+	// MCLI_STANDBY_CLUSTERS_S3_KEY) with a stale value.
+	hasS3Key, hasAzureKey, hasNeutralKey := false, false, false
+	for _, p := range Properties() {
+		switch p {
+		case "standby_clusters_s3_key":
+			hasS3Key = true
+		case "standby_clusters_azure_key":
+			hasAzureKey = true
+		case "standby_clusters_state_file_key", "standby_clusters_key":
+			hasNeutralKey = true
+		}
+	}
+	if !hasS3Key {
+		t.Fatal("standby_clusters_s3_key must stay a registered property")
+	}
+	if !hasAzureKey {
+		t.Fatal("standby_clusters_azure_key must be a registered property")
+	}
+	if hasNeutralKey {
+		t.Fatal("no provider-neutral key property may exist: it would shadow legacy s3-key updates")
+	}
 }

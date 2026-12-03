@@ -145,7 +145,8 @@ func FailoverBuilder() *cobra.Command {
 		Use:   "failover",
 		Short: "Trigger a failover of your standby cluster without Ops Manager.",
 		Long: `Promotes the standby cluster to active by writing the PromoteStandby
-state to the disaster recovery (DR) state file in S3.
+state to the disaster recovery (DR) state file in blob storage (Amazon S3
+by default, or Azure Blob Storage).
 
 The command fails unless the current state is 'Standby'. The write is guarded against
 concurrent modifications.
@@ -162,7 +163,7 @@ to the DR state file.`,
 		PreRunE: func(cmd *cobra.Command, _ []string) error {
 			o.errW = cmd.ErrOrStderr()
 			return o.PreRunE(
-				o.initStore(cmd.Context()),
+				o.initStore(cmd),
 				o.InitOutput(cmd.OutOrStdout(), failoverTemplate),
 			)
 		},

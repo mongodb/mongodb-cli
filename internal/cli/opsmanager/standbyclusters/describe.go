@@ -57,8 +57,9 @@ func DescribeBuilder() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "describe",
 		Short: "Return the current disaster recovery state of your standby cluster.",
-		Long: `Reads the DR state file directly from Amazon S3 and prints it. Use
-'-o json' for the full document.`,
+		Long: `Reads the DR state file directly from blob storage (Amazon S3 by
+default, or Azure Blob Storage) and prints it. Use '-o json' for the
+full document.`,
 		Example: `  # Return the current DR state of the standby cluster:
   mongocli ops-manager standby-clusters describe
 
@@ -67,7 +68,7 @@ func DescribeBuilder() *cobra.Command {
 		Args: require.NoArgs,
 		PreRunE: func(cmd *cobra.Command, _ []string) error {
 			return o.PreRunE(
-				o.initStore(cmd.Context()),
+				o.initStore(cmd),
 				o.InitOutput(cmd.OutOrStdout(), describeTemplate),
 			)
 		},

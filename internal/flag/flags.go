@@ -160,6 +160,12 @@ const (
 	AWSAuthMode                     = "awsAuthMode"                     // AWSAuthMode flag
 	AWSRoleARN                      = "awsRoleArn"                      // AWSRoleARN flag
 	AWSProfile                      = "awsProfile"                      // AWSProfile flag
+	Provider                        = "provider"                        // Provider flag
+	StateFileKey                    = "stateFileKey"                    // StateFileKey flag
+	AzureAccountName                = "azureAccountName"                // AzureAccountName flag
+	AzureContainerName              = "azureContainerName"              // AzureContainerName flag
+	AzureAccessKey                  = "azureAccessKey"                  // AzureAccessKey flag
+	AzureEndpoint                   = "azureEndpoint"                   // AzureEndpoint flag
 	Watch                           = "watch"                           // Watch flag
 	WatchShort                      = "w"                               // WatchShort flag
 	Shards                          = "shards"                          // Shards flag

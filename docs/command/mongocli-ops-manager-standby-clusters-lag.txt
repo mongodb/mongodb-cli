@@ -88,6 +88,22 @@ Options
      - string
      - false
      - AWS Secret Access Key that can access the Amazon S3 bucket specified in s3BucketName.
+   * - --azureAccessKey
+     - string
+     - false
+     - Azure storage account access key that can access the container specified in azureContainerName.
+   * - --azureAccountName
+     - string
+     - false
+     - Name of the Azure storage account that holds the standby cluster DR state file.
+   * - --azureContainerName
+     - string
+     - false
+     - Name of the Azure Blob container that holds the standby cluster DR state file.
+   * - --azureEndpoint
+     - string
+     - false
+     - URL of a custom Azure Blob endpoint for the standby cluster DR state file. Use only for emulators such as Azurite or non-public-cloud endpoints.
    * - -h, --help
      - 
      - false
@@ -96,6 +112,10 @@ Options
      - string
      - false
      - Output format. Valid values are json — or leave unset for the labeled summary.
+   * - --provider
+     - string
+     - false
+     - Cloud provider hosting the standby cluster DR state file. Valid values are aws or azure. Defaults to aws.
    * - --s3BucketEndpoint
      - string
      - false
@@ -104,14 +124,14 @@ Options
      - string
      - false
      - Name of the Amazon S3 bucket that holds the standby cluster DR state file.
-   * - --s3Key
-     - string
-     - false
-     - Object key of the standby cluster DR state file, for example <clusterPrefix>/dr_status_<componentId>.json.
    * - --shards
      - 
      - false
      - Also report the replication lag of each individual shard.
+   * - --stateFileKey
+     - string
+     - false
+     - Object key of the standby cluster DR state file in the bucket or container, for example <clusterPrefix>/dr_status_<componentId>.json.
 
 Inherited Options
 -----------------

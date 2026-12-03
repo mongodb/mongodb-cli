@@ -227,7 +227,7 @@ to the DR state file of your standby cluster.`,
 		Args: require.NoArgs,
 		PreRunE: func(cmd *cobra.Command, _ []string) error {
 			return o.PreRunE(
-				o.initStore(cmd.Context()),
+				o.initStore(cmd),
 				o.InitOutput(cmd.OutOrStdout(), ""),
 			)
 		},

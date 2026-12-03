@@ -63,8 +63,17 @@ const (
 	defaultPermissions           = 0700
 	skipUpdateCheck              = "skip_update_check"
 	MongoCLI                     = "mongocli"
-	// Standby Clusters settings. These commands talk to S3 directly, not to
-	// the Ops Manager API, so they use their own set of keys.
+	// Standby Clusters settings. These commands talk to blob storage directly
+	// (Amazon S3 or Azure Blob Storage, selected by standby_clusters_provider),
+	// not to the Ops Manager API, so they use their own set of keys. The DR
+	// state file key is provider-scoped like the rest: AWS keeps the
+	// legacy-named standby_clusters_s3_key (every pre-Azure profile and
+	// automation already writes it — renaming storage would break them), and
+	// Azure gets standby_clusters_azure_key. An Azure read falls back to the
+	// s3 key so a pre-Azure profile re-pointed at Azure without reconfiguring
+	// still works.
+	standbyProvider           = "standby_clusters_provider"
+	standbyAzureKey           = "standby_clusters_azure_key"
 	standbyS3Bucket           = "standby_clusters_s3_bucket"
 	standbyS3Key              = "standby_clusters_s3_key"
 	standbyS3Endpoint         = "standby_clusters_s3_endpoint"
@@ -74,6 +83,10 @@ const (
 	standbyAWSSecretAccessKey = "standby_clusters_aws_secret_access_key"
 	standbyAWSRoleARN         = "standby_clusters_aws_role_arn"
 	standbyAWSProfile         = "standby_clusters_aws_profile"
+	standbyAzureAccountName   = "standby_clusters_azure_account_name"
+	standbyAzureContainerName = "standby_clusters_azure_container_name"
+	standbyAzureAccessKey     = "standby_clusters_azure_access_key"
+	standbyAzureEndpoint      = "standby_clusters_azure_endpoint"
 )
 
 var (
@@ -121,6 +134,8 @@ func Properties() []string {
 		skipUpdateCheck,
 		AccessTokenField,
 		RefreshTokenField,
+		standbyAzureKey,
+		standbyProvider,
 		standbyS3Bucket,
 		standbyS3Key,
 		standbyS3Endpoint,
@@ -130,6 +145,10 @@ func Properties() []string {
 		standbyAWSSecretAccessKey,
 		standbyAWSRoleARN,
 		standbyAWSProfile,
+		standbyAzureAccountName,
+		standbyAzureContainerName,
+		standbyAzureAccessKey,
+		standbyAzureEndpoint,
 	}
 }
 
@@ -484,16 +503,33 @@ func (p *Profile) SetStandbyS3Bucket(v string) {
 	p.Set(standbyS3Bucket, v)
 }
 
-// StandbyS3Key gets the object key of the standby-clusters DR state file.
+// StandbyS3Key gets the object key of the standby-clusters DR state file:
+// the property the AWS side reads (and the fallback the Azure side keeps
+// for pre-Azure profiles).
 func StandbyS3Key() string { return Default().StandbyS3Key() }
 func (p *Profile) StandbyS3Key() string {
 	return p.GetString(standbyS3Key)
 }
 
-// SetStandbyS3Key sets the object key of the standby-clusters DR state file.
+// SetStandbyS3Key sets the object key of the standby-clusters DR state file
+// in the legacy-named standby_clusters_s3_key property.
 func SetStandbyS3Key(v string) { Default().SetStandbyS3Key(v) }
 func (p *Profile) SetStandbyS3Key(v string) {
 	p.Set(standbyS3Key, v)
+}
+
+// StandbyAzureKey gets the object key of the standby-clusters DR state file
+// in the Azure Blob container: the property the Azure side reads and writes.
+func StandbyAzureKey() string { return Default().StandbyAzureKey() }
+func (p *Profile) StandbyAzureKey() string {
+	return p.GetString(standbyAzureKey)
+}
+
+// SetStandbyAzureKey sets the object key of the standby-clusters DR state
+// file in the standby_clusters_azure_key property.
+func SetStandbyAzureKey(v string) { Default().SetStandbyAzureKey(v) }
+func (p *Profile) SetStandbyAzureKey(v string) {
+	p.Set(standbyAzureKey, v)
 }
 
 // StandbyS3Endpoint gets the custom S3 endpoint for S3-compatible stores.
@@ -580,6 +616,67 @@ func (p *Profile) SetStandbyAWSProfile(v string) {
 	p.Set(standbyAWSProfile, v)
 }
 
+// StandbyProvider gets the cloud provider hosting the standby-clusters DR state
+// file: "aws" (S3, the default) or "azure" (Blob Storage).
+func StandbyProvider() string { return Default().StandbyProvider() }
+func (p *Profile) StandbyProvider() string {
+	return p.GetString(standbyProvider)
+}
+
+// SetStandbyProvider sets the cloud provider hosting the standby-clusters DR state file.
+func SetStandbyProvider(v string) { Default().SetStandbyProvider(v) }
+func (p *Profile) SetStandbyProvider(v string) {
+	p.Set(standbyProvider, v)
+}
+
+// StandbyAzureAccountName gets the Azure storage account holding the standby-clusters DR state file.
+func StandbyAzureAccountName() string { return Default().StandbyAzureAccountName() }
+func (p *Profile) StandbyAzureAccountName() string {
+	return p.GetString(standbyAzureAccountName)
+}
+
+// SetStandbyAzureAccountName sets the Azure storage account holding the standby-clusters DR state file.
+func SetStandbyAzureAccountName(v string) { Default().SetStandbyAzureAccountName(v) }
+func (p *Profile) SetStandbyAzureAccountName(v string) {
+	p.Set(standbyAzureAccountName, v)
+}
+
+// StandbyAzureContainerName gets the Azure Blob container holding the standby-clusters DR state file.
+func StandbyAzureContainerName() string { return Default().StandbyAzureContainerName() }
+func (p *Profile) StandbyAzureContainerName() string {
+	return p.GetString(standbyAzureContainerName)
+}
+
+// SetStandbyAzureContainerName sets the Azure Blob container holding the standby-clusters DR state file.
+func SetStandbyAzureContainerName(v string) { Default().SetStandbyAzureContainerName(v) }
+func (p *Profile) SetStandbyAzureContainerName(v string) {
+	p.Set(standbyAzureContainerName, v)
+}
+
+// StandbyAzureAccessKey gets the Azure storage account access key for standby-clusters commands.
+func StandbyAzureAccessKey() string { return Default().StandbyAzureAccessKey() }
+func (p *Profile) StandbyAzureAccessKey() string {
+	return p.GetString(standbyAzureAccessKey)
+}
+
+// SetStandbyAzureAccessKey sets the Azure storage account access key for standby-clusters commands.
+func SetStandbyAzureAccessKey(v string) { Default().SetStandbyAzureAccessKey(v) }
+func (p *Profile) SetStandbyAzureAccessKey(v string) {
+	p.Set(standbyAzureAccessKey, v)
+}
+
+// StandbyAzureEndpoint gets the custom Azure Blob endpoint for emulators or non-public-cloud endpoints.
+func StandbyAzureEndpoint() string { return Default().StandbyAzureEndpoint() }
+func (p *Profile) StandbyAzureEndpoint() string {
+	return p.GetString(standbyAzureEndpoint)
+}
+
+// SetStandbyAzureEndpoint sets the custom Azure Blob endpoint for emulators or non-public-cloud endpoints.
+func SetStandbyAzureEndpoint(v string) { Default().SetStandbyAzureEndpoint(v) }
+func (p *Profile) SetStandbyAzureEndpoint(v string) {
+	p.Set(standbyAzureEndpoint, v)
+}
+
 // IsAccessSet return true if API keys have been set up.
 // For Ops Manager we also check for the base URL.
 func IsAccessSet() bool { return Default().IsAccessSet() }
@@ -598,7 +695,8 @@ func (p *Profile) Map() map[string]string {
 	settings := viper.GetStringMapString(p.Name())
 	profileSettings := make(map[string]string, len(settings)+1)
 	for k, v := range settings {
-		if k == privateAPIKey || k == AccessTokenField || k == RefreshTokenField || k == standbyAWSSecretAccessKey {
+		if k == privateAPIKey || k == AccessTokenField || k == RefreshTokenField ||
+			k == standbyAWSSecretAccessKey || k == standbyAzureAccessKey {
 			profileSettings[k] = "redacted"
 		} else {
 			profileSettings[k] = v

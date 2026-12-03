@@ -15,8 +15,9 @@ mongocli ops-manager standby-clusters
 Manage standby cluster disaster recovery without Ops Manager.
 
 These commands read and write the standby cluster disaster recovery (DR)
-state file directly in Amazon S3. They don't use the Ops Manager API, so they
-remain available when Ops Manager is unreachable.
+state file directly in blob storage — Amazon S3 (the default) or Azure Blob
+Storage. They don't use the Ops Manager API, so they remain available when
+Ops Manager is unreachable.
 
 Run 'mongocli ops-manager standby-clusters configure' first to set up access
 to the DR state file of your standby cluster.
