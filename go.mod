@@ -18,7 +18,7 @@ require (
 	github.com/briandowns/spinner v1.23.2
 	github.com/creack/pty v1.1.24
 	github.com/evergreen-ci/shrub v0.0.0-20250722131402-d928029ce3a4
-	github.com/gemalto/kmip-go v0.1.0
+	github.com/gemalto/kmip-go v0.2.0
 	github.com/go-test/deep v1.1.2
 	github.com/gobuffalo/flect v1.0.3
 	github.com/golang-jwt/jwt/v4 v4.5.2
