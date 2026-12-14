@@ -67,35 +67,35 @@ func TestAutomationUpdate_RunStandbySections(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	mockStore := mocks.NewMockAutomationUpdater(ctrl)
 
-	awsConfig := map[string]interface{}{
+	awsConfig := map[string]any{
 		"awsBucketName":     "bucket",
 		"awsRegion":         "us-east-1",
 		"s3PathStyleAccess": true,
 	}
 	expected := &opsmngr.AutomationConfig{
 		Version: 7,
-		CrossClusterRelays: []*map[string]interface{}{
+		CrossClusterRelays: []*map[string]any{
 			{
 				"deploymentPhase": "LIVE",
 				"initialMode":     "STANDBY",
 				"replicaSetId":    "rs0",
-				"outboundStorage": map[string]interface{}{
+				"outboundStorage": map[string]any{
 					"clusterPrefix": "mycluster-B",
 					"omAccess":      nil,
 					"awsConfig":     awsConfig,
 				},
-				"inboundStorage": map[string]interface{}{
+				"inboundStorage": map[string]any{
 					"clusterPrefix": "mycluster-A",
 				},
 			},
 		},
-		StandbyModifications: []*map[string]interface{}{
+		StandbyModifications: []*map[string]any{
 			{
 				"replicaSetId": "rs0",
-				"patches":      []interface{}{"Standby"},
-				"operations": map[string]interface{}{
-					"Standby": []interface{}{
-						map[string]interface{}{
+				"patches":      []any{"Standby"},
+				"operations": map[string]any{
+					"Standby": []any{
+						map[string]any{
 							"op":    "replace",
 							"path":  "/replicaSets/0/members/0/priority",
 							"value": float64(0),
