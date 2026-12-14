@@ -39,7 +39,7 @@ require (
 	github.com/testcontainers/testcontainers-go/modules/minio v0.45.0
 	go.mongodb.org/atlas v0.38.0
 	go.mongodb.org/mongo-driver v1.17.10
-	go.mongodb.org/ops-manager v0.63.0
+	go.mongodb.org/ops-manager v0.64.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/mod v0.43.0
 	golang.org/x/term v0.48.0

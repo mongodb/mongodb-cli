@@ -56,3 +56,98 @@ func TestAutomationUpdate_Run(t *testing.T) {
 		t.Fatalf("Run() unexpected error: %v", err)
 	}
 }
+
+// Regression test for CLOUDP-490696: the automation config's standby
+// sections (crossClusterRelays, standbyModifications) must survive
+// file load and be handed to the store unchanged. The expected value is
+// hand-built rather than decoded from the fixture so a dependency
+// regression that silently drops the fields fails this test instead of
+// comparing stripped against stripped.
+func TestAutomationUpdate_RunStandbySections(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mockStore := mocks.NewMockAutomationUpdater(ctrl)
+
+	awsConfig := map[string]any{
+		"awsBucketName":     "bucket",
+		"awsRegion":         "us-east-1",
+		"s3PathStyleAccess": true,
+	}
+	expected := &opsmngr.AutomationConfig{
+		Version: 7,
+		CrossClusterRelays: []*map[string]any{
+			{
+				"deploymentPhase": "LIVE",
+				"initialMode":     "STANDBY",
+				"replicaSetId":    "rs0",
+				"outboundStorage": map[string]any{
+					"clusterPrefix": "mycluster-B",
+					"omAccess":      nil,
+					"awsConfig":     awsConfig,
+				},
+				"inboundStorage": map[string]any{
+					"clusterPrefix": "mycluster-A",
+				},
+			},
+		},
+		StandbyModifications: []*map[string]any{
+			{
+				"replicaSetId": "rs0",
+				"patches":      []any{"Standby"},
+				"operations": map[string]any{
+					"Standby": []any{
+						map[string]any{
+							"op":    "replace",
+							"path":  "/replicaSets/0/members/0/priority",
+							"value": float64(0),
+						},
+					},
+				},
+			},
+		},
+	}
+
+	fileJSON := `
+{
+  "version": 7,
+  "crossClusterRelays": [{
+    "deploymentPhase": "LIVE",
+    "initialMode": "STANDBY",
+    "replicaSetId": "rs0",
+    "outboundStorage": {
+      "clusterPrefix": "mycluster-B",
+      "omAccess": null,
+      "awsConfig": {
+        "awsBucketName": "bucket",
+        "awsRegion": "us-east-1",
+        "s3PathStyleAccess": true
+      }
+    },
+    "inboundStorage": {"clusterPrefix": "mycluster-A"}
+  }],
+  "standbyModifications": [{
+    "replicaSetId": "rs0",
+    "patches": ["Standby"],
+    "operations": {
+      "Standby": [{"op": "replace", "path": "/replicaSets/0/members/0/priority", "value": 0}]
+    }
+  }]
+}`
+	appFS := afero.NewMemMapFs()
+	fileName := "om_automation_standby_test.json"
+	_ = afero.WriteFile(appFS, fileName, []byte(fileJSON), 0600)
+	createOpts := &UpdateOpts{
+		store:    mockStore,
+		fs:       appFS,
+		filename: fileName,
+	}
+
+	mockStore.
+		EXPECT().
+		UpdateAutomationConfig(createOpts.ProjectID, expected).
+		Return(nil).
+		Times(1)
+
+	if err := createOpts.Run(); err != nil {
+		t.Fatalf("Run() unexpected error: %v", err)
+	}
+}
