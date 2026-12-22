@@ -38,7 +38,7 @@ import (
 func TestFetchClusterStatus_DecodeFixture(t *testing.T) {
 	key, err := ClusterStatusKey("mycluster93825721173-tony-clarke-B/dr_status_rs0.json")
 	require.NoError(t, err)
-	assert.Equal(t, "mycluster93825721173-tony-clarke-B/cluster_status_v1.bson", key)
+	assert.Equal(t, "mycluster93825721173-tony-clarke-B/v1/external/v1/cluster_status.bson", key)
 
 	data, err := os.ReadFile("testdata/cluster_status_v1.bson")
 	require.NoError(t, err)
@@ -153,7 +153,7 @@ func TestS3StateStore_FetchClusterStatus(t *testing.T) {
 	drKey := testS3DRKey
 	statusKey, err := ClusterStatusKey(drKey)
 	require.NoError(t, err)
-	require.Equal(t, "cluster-A/cluster_status_v1.bson", statusKey)
+	require.Equal(t, "cluster-A/v1/external/v1/cluster_status.bson", statusKey)
 
 	t.Run("found decodes the cluster status", func(t *testing.T) {
 		_, endpoint := startFakeS3(t, map[string][]byte{statusKey: fixture})

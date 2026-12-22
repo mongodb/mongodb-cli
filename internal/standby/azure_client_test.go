@@ -306,7 +306,7 @@ func TestAzureStateStore_FetchClusterStatus(t *testing.T) {
 
 	statusKey, err := ClusterStatusKey(testAzureDRKey)
 	require.NoError(t, err)
-	require.Equal(t, "cluster-A/cluster_status_v1.bson", statusKey)
+	require.Equal(t, "cluster-A/v1/external/v1/cluster_status.bson", statusKey)
 
 	t.Run("found decodes the cluster status", func(t *testing.T) {
 		_, endpoint := startFakeAzure(t, map[string]azureFakeBlob{statusKey: azureBlob(fixture)})

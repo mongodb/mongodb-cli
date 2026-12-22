@@ -33,15 +33,14 @@ var ErrEmptyClusterStatus = errors.New("cluster status data is empty")
 // must be kept in sync with the agent that writes the document.
 const ClusterStatusSchemaVersion = 1
 
-// clusterStatusObjectName is the fixed filename of the cluster status object
-// published next to the DR state file in the same cluster prefix directory.
-const clusterStatusObjectName = "cluster_status_v1.bson"
+// clusterStatusObjectName is the fixed key of the cluster status object,
+// relative to the cluster prefix directory that holds the DR state file.
+const clusterStatusObjectName = "v1/external/v1/cluster_status.bson"
 
 // ClusterStatusKey derives the blob-storage key of the cluster status object
 // from the configured DR state file key, independent of the storage provider.
-// The status object lives at the root of the same cluster prefix directory as
-// the DR file, so the DR filename is replaced and the directory prefix is
-// preserved.
+// The status object lives under the same cluster prefix directory as the DR
+// file, so the DR filename is replaced and the directory prefix is preserved.
 //
 // Returns an error if drFileKey has no "/": a bare filename means the key
 // carries no cluster prefix directory, so the status object location would be

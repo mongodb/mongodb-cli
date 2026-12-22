@@ -196,7 +196,7 @@ func LagBuilder() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "lag",
 		Short: "Report the replication lag of your standby cluster without Ops Manager.",
-		Long: `Reads the Cluster Status Object (cluster_status_v1.bson) directly from the
+		Long: `Reads the Cluster Status Object (cluster_status.bson) directly from the
 object store and reports the standby replication lag. It doesn't use the Ops
 Manager API, so it remains available when Ops Manager is unreachable.
 

@@ -257,9 +257,9 @@ func TestLagIntegration(t *testing.T) {
 	prefix := itLagPrefix
 	drKey := prefix + "/dr_status_rs0.json"
 	// The DR file makes configure's smoke test pass; the cluster status object
-	// is the sibling the lag command reads.
+	// is what the lag command reads.
 	seedState(t, client, drKey, standbyDoc())
-	seedObject(t, client, prefix+"/cluster_status_v1.bson", standby.LoadTestClusterStatusBytes(t))
+	seedObject(t, client, prefix+"/v1/external/v1/cluster_status.bson", standby.LoadTestClusterStatusBytes(t))
 
 	// Configure once: it persists the profile that the flagless lag calls read.
 	args := append([]string{"standby-clusters", "configure"}, append(endpointFlags(endpoint), "--s3Key", drKey)...)
