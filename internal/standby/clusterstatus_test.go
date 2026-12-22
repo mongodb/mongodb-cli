@@ -35,14 +35,14 @@ func TestClusterStatusKey(t *testing.T) {
 		wantErr   bool
 	}{
 		{
-			name:      "full key yields the sibling status key",
+			name:      "full key yields the status key under the same prefix",
 			drFileKey: "mycluster93825721173-tony-clarke-B/dr_status_rs0.json",
-			want:      "mycluster93825721173-tony-clarke-B/cluster_status_v1.bson",
+			want:      "mycluster93825721173-tony-clarke-B/v1/external/v1/cluster_status.bson",
 		},
 		{
 			name:      "multiple path segments keep the whole prefix",
 			drFileKey: "org/proj/cluster-A/dr_status_rs0.json",
-			want:      "org/proj/cluster-A/cluster_status_v1.bson",
+			want:      "org/proj/cluster-A/v1/external/v1/cluster_status.bson",
 		},
 		{
 			name:      "bare filename has no prefix root",
